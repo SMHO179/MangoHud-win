@@ -5,8 +5,8 @@ utilization. This repository contains a new self-contained C++20 implementation 
 `src/win/next/`; the original MangoHud source tree is preserved unchanged for reference
 and legacy builds.
 
-**Current release:** `0.1.1` — [download the latest release](https://github.com/SMHO179/MangoHud-win/releases/latest)
-([pre-release v0.1.1](https://github.com/SMHO179/MangoHud-win/releases/tag/v0.1.1)).
+**Current release:** `0.1.2` — [download the latest release](https://github.com/SMHO179/MangoHud-win/releases/latest)
+([pre-release v0.1.2](https://github.com/SMHO179/MangoHud-win/releases/tag/v0.1.2)).
 
 ## Features
 
@@ -24,13 +24,13 @@ here. No screenshot is implied by this repository.
 
 ## Installation
 
-1. Download `mangohud-setup-v0.1.1.exe` from the [latest release](https://github.com/SMHO179/MangoHud-win/releases/latest).
+1. Download `mangohud-setup-v0.1.2.exe` from the [latest release](https://github.com/SMHO179/MangoHud-win/releases/latest).
 2. Run it. It installs per user under `%LOCALAPPDATA%\MangoHud-win` and does not require
    administrator rights.
 3. Optional: copy `mangohud.conf.example` to `mangohud.conf` and edit it. An existing
    `mangohud.conf` is never overwritten by install or upgrade.
 
-Alternatively extract `mangohud-portable-v0.1.1.zip` and inject `mangohud.dll` into the
+Alternatively extract `mangohud-portable-v0.1.2.zip` and inject `mangohud.dll` into the
 game with any standard DLL injector.
 
 ### Uninstall
