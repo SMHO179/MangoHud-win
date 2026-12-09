@@ -1,0 +1,89 @@
+name: Release (Windows x64)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        run: cmake -S src/win/next -B build-release -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build-release --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build-release -C Release --output-on-failure
+
+      - name: Smoke-test installer
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "mh-install-smoke"
+          & build-release/bin/mangohud-installer.exe /S "/dir=$dir"
+          if (-not (Test-Path "$dir/mangohud.dll")) { throw "Installer did not place mangohud.dll" }
+          & build-release/bin/mangohud-installer.exe /S "/dir=$dir" /uninstall
+          $leftovers = Get-ChildItem $dir | Where-Object { $_.Name -ne 'mangohud.conf' }
+          if ($leftovers) { throw "Uninstall left files behind" }
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          New-Item -ItemType Directory -Force portable | Out-Null
+          Copy-Item build-release/bin/mangohud.dll portable/
+          Copy-Item src/win/next/mangohud.conf.example portable/
+          Copy-Item src/win/next/README.md portable/
+          Copy-Item LICENSE portable/
+          Compress-Archive -Path "portable/*" -DestinationPath "mangohud-portable-$tag.zip" -Force
+
+      - name: Stage installer and checksums
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          Copy-Item build-release/bin/mangohud-installer.exe "mangohud-setup-$tag.exe"
+          $files = @("mangohud-setup-$tag.exe", "mangohud-portable-$tag.zip")
+          Get-FileHash $files -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content SHA256SUMS.txt
+          $notes = @(
+            "## MangoHud-win $tag",
+            "",
+            "Native Windows overlay. Runtime-verified on this host: D3D11 and OpenGL 3.3.",
+            "Implemented but not device-verified here: D3D12 and Vulkan (GDI fallback overlay).",
+            "GPU utilization uses the PDH GPU Engine counter and falls back to N/A.",
+            "",
+            "Assets:",
+            "- ``mangohud-setup-$tag.exe`` - per-user installer (no admin required)",
+            "- ``mangohud-portable-$tag.zip`` - DLL, config example, docs, license",
+            "- ``SHA256SUMS.txt`` - SHA256 checksums",
+            "",
+            "See the README for installation and configuration."
+          )
+          Set-Content release-notes.md $notes
+
+      - name: Publish pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          gh release create $tag --prerelease --title "MangoHud-win $tag" --notes-file release-notes.md `
+            "mangohud-setup-$tag.exe" "mangohud-portable-$tag.zip" SHA256SUMS.txt
+          $assets = gh release view $tag --json assets --jq '.assets[].name'
+          foreach ($required in @("mangohud-setup-$tag.exe", "mangohud-portable-$tag.zip", "SHA256SUMS.txt")) {
+            if ($assets -notcontains $required) { throw "Missing release asset: $required" }
+          }

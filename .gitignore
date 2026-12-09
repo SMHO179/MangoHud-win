@@ -1,5 +1,14 @@
 build
+build-*/
 builddir
+portable/
+*.zip
+SHA256SUMS.txt
+release-notes.md
+*.pdb
+*.ilk
+*.exp
+*.tlog
 __pycache__
 .vscode
 MangoHud*.tar.*

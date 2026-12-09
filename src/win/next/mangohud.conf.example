@@ -1,0 +1,11 @@
+# MangoHud-win sample configuration
+# Copy to mangohud.conf and point MANGOHUD_CONFIGFILE at it.
+# Tokens may be separated by commas or newlines.
+
+fps=1
+frametime=1
+cpu=1
+ram=1
+gpu=1
+fps_limit=0
+# log_path=C:\path\to\frametimes.csv
