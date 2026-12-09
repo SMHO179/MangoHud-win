@@ -7,21 +7,23 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
     runs-on: windows-latest
     steps:
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: microsoft/setup-msvc@v2
         with:
-          arch: x64
+          msvc-version: '193'
 
       - name: Configure
-        run: cmake -S src/win/next -B build-release -G Ninja -DCMAKE_CXX_COMPILER=cl
+        run: cmake -S src/win/next -B build-release -G "Visual Studio 17 2022" -A x64
 
       - name: Build
         run: cmake --build build-release --config Release --parallel
@@ -33,9 +35,9 @@ jobs:
         shell: pwsh
         run: |
           $dir = Join-Path $env:RUNNER_TEMP "mh-install-smoke"
-          & build-release/bin/mangohud-installer.exe /S "/dir=$dir"
+          & "build-release/bin/mangohud-installer.exe" /S "/dir=$dir"
           if (-not (Test-Path "$dir/mangohud.dll")) { throw "Installer did not place mangohud.dll" }
-          & build-release/bin/mangohud-installer.exe /S "/dir=$dir" /uninstall
+          & "build-release/bin/mangohud-installer.exe" /S "/dir=$dir" /uninstall
           $leftovers = Get-ChildItem $dir | Where-Object { $_.Name -ne 'mangohud.conf' }
           if ($leftovers) { throw "Uninstall left files behind" }
 
@@ -78,7 +80,7 @@ jobs:
       - name: Publish pre-release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
           gh release create $tag --prerelease --title "MangoHud-win $tag" --notes-file release-notes.md `
